@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b6b57">
+  <title>AirCare AI | Breathe Better, Live Better</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f2f8f5;
+      color: #17352d;
+    }
+    header {
+      background: #0b6b57;
+      color: white;
+      padding: 24px 18px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; font-size: 29px; }
+    header p { margin: 0; line-height: 1.5; }
+    main { max-width: 760px; margin: auto; padding: 18px; }
+    .card {
+      background: white;
+      padding: 19px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 3px 14px #17352d12;
+    }
+    h2 { font-size: 20px; margin-top: 0; }
+    input, button {
+      width: 100%;
+      padding: 13px;
+      border-radius: 9px;
+      font-size: 16px;
+      margin-top: 9px;
+    }
+    input { border: 1px solid #b9ccc3; }
+    button {
+      border: 0;
+      background: #0b6b57;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 15px;
+    }
+    .stat {
+      background: #eaf5ef;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat strong { display: block; font-size: 23px; margin-top: 6px; }
+    .status { font-size: 21px; font-weight: bold; }
+    .muted { color: #60766d; line-height: 1.5; }
+    li { margin: 10px 0; line-height: 1.5; }
+    footer { text-align: center; padding: 20px; color: #60766d; }
+    @media (max-width: 380px) {
+      main { padding: 12px; }
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌿 AirCare AI</h1>
+    <p>Breathe Better, Live Better</p>
+    <p>Your personal urban air quality assistant</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>🌍 Check Your City's Air Quality</h2>
+      <p class="muted">Enter a city to view its latest available air quality data.</p>
+      <input id="city" type="text" placeholder="Example: Bhopal">
+      <button id="checkBtn" onclick="checkAir()">Check Air Quality</button>
+      <p id="message" class="muted" aria-live="polite">Enter a city to get started.</p>
+    </section>
+
+    <section class="card">
+      <h2>📊 Air Quality Report</h2>
+      <p id="location" class="muted">Your selected city will appear here.</p>
+      <p id="status" class="status">Waiting for data...</p>
+      <div class="stats">
+        <div class="stat">European AQI<strong id="aqi">--</strong></div>
+        <div class="stat">PM2.5<strong id="pm25">--</strong></div>
+        <div class="stat">PM10<strong id="pm10">--</strong></div>
+        <div class="stat">Nitrogen Dioxide<strong id="no2">--</strong></div>
+      </div>
+      <p class="muted">PM values are shown in µg/m³. Data is from Open-Meteo and may not represent your exact street location.</p>
+    </section>
+
+    <section class="card">
+      <h2>🤖 AirCare AI Assistant</h2>
+      <p id="advice">Check your city's air quality to receive suggestions based on the reported AQI.</p>
+    </section>
+
+    <section class="card">
+      <h2>🏠 Indoor Air Care Tips</h2>
+      <ul>
+        <li>Keep indoor spaces clean and reduce dust.</li>
+        <li>Avoid smoking and burning waste indoors.</li>
+        <li>Ventilate your room when outdoor air quality is better.</li>
+        <li>Maintain kitchen exhaust fans where available.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🚲 Low-Emission Daily Routine</h2>
+      <ul>
+        <li>Walk or cycle for short journeys when safe.</li>
+        <li>Use public transport or share rides when possible.</li>
+        <li>Switch off vehicle engines during long waits.</li>
+        <li>Combine nearby errands into one trip.</li>
+      </ul>
+    </section>
+
+    <footer>AirCare AI | A student innovation for cleaner cities 🌱</footer>
+  </main>
+
+  <script>
+    async function checkAir() {
+      const city = document.getElementById("city").value.trim();
+      const message = document.getElementById("message");
+      const button = document.getElementById("checkBtn");
+
+      if (!city) {
+        message.textContent = "Please enter a city name.";
+        return;
+      }
+
+      button.disabled = true;
+      message.textContent = "Finding your city and checking air quality...";
+
+      try {
+        const geoURL =
+          "https://geocoding-api.open-meteo.com/v1/search?name=" +
+          encodeURIComponent(city) + "&count=1&language=en&format=json";
+
+        const geoResponse = await fetch(geoURL);
+        if (!geoResponse.ok) throw new Error("City search is unavailable.");
+
+        const geoData = await geoResponse.json();
+        if (!geoData.results || geoData.results.length === 0) {
+          throw new Error("City not found. Please check the spelling.");
+        }
+
+        const place = geoData.results[0];
+        const airURL =
+          "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" +
+          place.latitude + "&longitude=" + place.longitude +
+          "&current=european_aqi,pm2_5,pm10,nitrogen_dioxide";
+
+        const airResponse = await fetch(airURL);
+        if (!airResponse.ok) throw new Error("Air quality data is unavailable.");
+
+        const airData = await airResponse.json();
+        const current = airData.current;
+
+        if (!current || current.european_aqi == null) {
+          throw new Error("No current air quality data is available for this city.");
+        }
+
+        const aqi = current.european_aqi;
+        let category, suggestion;
+
+        if (aqi <= 20) {
+          category = "Good";
+          suggestion = "Air quality is good. Enjoy outdoor activities while following normal precautions.";
+        } else if (aqi <= 40) {
+          category = "Fair";
+          suggestion = "Air quality is fair. Most people can continue normal outdoor activities.";
+        } else if (aqi <= 60) {
+          category = "Moderate";
+          suggestion = "Sensitive people may consider reducing prolonged, intense outdoor activity.";
+        } else if (aqi <= 80) {
+          category = "Poor";
+          suggestion = "Consider shorter outdoor activity, especially if you are sensitive to air pollution.";
+        } else if (aqi <= 100) {
+          category = "Very Poor";
+          suggestion = "Reduce prolonged outdoor exertion. Sensitive people should take extra care.";
+        } else {
+          category = "Extremely Poor";
+          suggestion = "Avoid strenuous outdoor activity and follow local health advisories.";
+        }
+
+        document.getElementById("location").textContent =
+          place.name + (place.country ? ", " + place.country : "");
+        document.getElementById("status").textContent =
+          "Air Quality: " + category;
+        document.getElementById("aqi").textContent = Math.round(aqi);
+        document.getElementById("pm25").textContent =
+          current.pm2_5 ?? "N/A";
+        document.getElementById("pm10").textContent =
+          current.pm10 ?? "N/A";
+        document.getElementById("no2").textContent =
+          current.nitrogen_dioxide ?? "N/A";
+        document.getElementById("advice").textContent = suggestion;
+        message.textContent = "Air quality report updated successfully.";
+      } catch (error) {
+        message.textContent = error.message ||
+          "Something went wrong. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
